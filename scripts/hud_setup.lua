@@ -27,12 +27,15 @@ hud.setup({
     logLevel = LogLevel.Warning,
 })
 
+-- Off by default: the game's flat HUD until the player turns the immersive HUD on in the panel
+hud.setEnabled(false)
+
 _G.OW2_SECTIONS = _G.OW2_SECTIONS or {}
 table.insert(_G.OW2_SECTIONS, { order = 2.9, label = "Immersive HUD", layout = {
-    { widgetType = "checkbox", id = "ow2_immersive_hud", label = "Immersive HUD (health, map and companions on the left hand, ammo on the gun, rest of the HUD in view)", initialValue = true },
+    { widgetType = "checkbox", id = "ow2_immersive_hud", label = "Immersive HUD (health, map and companions on the left hand, ammo on the gun, rest of the HUD in view)", initialValue = false },
 }})
 
--- configui.getValue is nil until the panel exists (zz_ow2_vr_panel.lua), so nil = the initial value (on)
+-- configui.getValue is nil until the panel exists (zz_ow2_vr_panel.lua), so nil = the initial value (off)
 configui.onCreateOrUpdate("ow2_immersive_hud", function(value)
-    hud.setEnabled(value ~= false)
+    hud.setEnabled(value == true)
 end)

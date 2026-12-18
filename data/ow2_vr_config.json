@@ -119,7 +119,7 @@
     "ow2_fov_max": 50,
     "ow2_fov_zoom": true,
     "ow2_fwd_mult": 3.6,
-    "ow2_immersive_hud": true,
+    "ow2_immersive_hud": false,
     "ow2_normal_depth": 0.56300002336502,
     "ow2_normal_size": 0.4370000064373,
     "ow2_recoil_enabled": true,
