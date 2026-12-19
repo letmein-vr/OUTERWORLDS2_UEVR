@@ -8,7 +8,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 
 ## IMPORTANT!
 
-- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working.
+- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view).
 
 ## Features
 
