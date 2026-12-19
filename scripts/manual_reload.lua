@@ -23,6 +23,10 @@ local hands = nil
 pcall(function() hands = require('libs/hands') end)
 local ik = nil
 pcall(function() ik = require('libs/ik') end)
+-- (this file is close to Lua's 200 top-level locals - 2026-12-19: about 10 left. New state goes into tables.)
+local physDrop = require('ow2/physics_drop')
+-- its rare events (failed CCD setup, anti-tunnel catch, trace error) always reach log.txt
+physDrop.diagLog = function(s) pcall(function() uevr.params.functions.log_info("[manual_reload] " .. s) end) end
 
 local vr = uevr.params.vr
 
@@ -54,6 +58,13 @@ table.insert(_G.OW2_SECTIONS, { order = 2.8, label = "Manual Reload", layout = {
     { widgetType = "checkbox", id = "mr_flick_close", label = "Flick the gun to close a swung-out cylinder / barrel (off = closes by itself)", initialValue = true },
     { widgetType = "slider_float", id = "mr_flick_speed", label = "Flick: gun speed at least (cm/s)", initialValue = 110.0, range = {40.0, 400.0} },
     { widgetType = "checkbox", id = "mr_haptics", label = "Haptics", initialValue = true },
+    { widgetType = "checkbox", id = "mr_phys", label = "Dropped magazines and shells have physics (bounce, tumble, stay on the floor a while; off = they fall and vanish)", initialValue = true },
+    { widgetType = "slider_float", id = "mr_phys_life", label = "Physics drops: stay on the floor (s)", initialValue = 20.0, range = {3.0, 120.0} },
+    { widgetType = "slider_float", id = "mr_phys_max", label = "Physics drops: at most this many (oldest go first)", initialValue = 10.0, range = {1.0, 30.0} },
+    { widgetType = "slider_float", id = "mr_phys_spin", label = "Physics drops: random spin (deg/s)", initialValue = 200.0, range = {0.0, 720.0} },
+    { widgetType = "drag_float3", id = "mr_phys_box", label = "Physics box, magazines skinned into the gun (half size cm: across / across / along the insert axis)", initialValue = { 2.5, 2.5, 6.5 }, range = {0.3, 30}, speed = 0.1 },
+    { widgetType = "slider_float", id = "mr_phys_box_offset", label = "Physics box centre past the magazine bone, out of the well (cm)", initialValue = 3.0, range = {-10.0, 15.0} },
+    { widgetType = "drag_float3", id = "mr_phys_round_box", label = "Physics box, rounds / shells (half size cm)", initialValue = { 0.8, 0.8, 2.5 }, range = {0.2, 10}, speed = 0.05 },
     { widgetType = "checkbox", id = "mr_marker", label = "Show the seat (a glowing sphere where the magazine / round / canister goes) while you take / hold one", initialValue = true },
     { widgetType = "slider_float", id = "mr_marker_size", label = "Seat size (cm across, every gun - per gun in Tuning): the item inside it goes in", initialValue = 12.0, range = {2.0, 30.0} },
     { widgetType = "slider_float", id = "mr_marker_opacity", label = "Seat opacity", initialValue = 0.54, range = {0.05, 1.0} },
@@ -813,9 +824,61 @@ end
 local function itemWorldOf(p, rest) return compose(compose(worldOf(p.comp), inv(p.atRest)), rest) end
 
 -- falling copies (ejected / dropped)
+-- 2026-12-19: real physics first (ow2/physics_drop.lua): a simulating box sized to the copy carries it, so it bounces,
+-- tumbles and stays on the floor a while. The box: the copy's mesh bounds (static / skeletal parts, props); a bone
+-- isolation (a whole-gun poseable) gets a configured box along the insert axis (opts.axis, gun frame), rounds / shells
+-- a small one (opts.round). The scripted fall below stays as the fallback (mr_phys off, or the body failed).
 local GRAVITY = 980.0
 local fallers = {}
-local function startFall(p, vel)
+local function startFall(p, vel, opts)
+    opts = opts or {}
+    if configui.getValue("mr_phys") ~= false and p ~= nil and p.comp ~= nil then
+        local okSpec, spec = pcall(function()
+            local w = worldOf(p.comp)
+            if p.kind == "poseable" and p.boneT ~= nil then
+                local boneW = compose(w, p.boneT)
+                local axisW = qrot(w.q, opts.axis or { X = 0, Y = 0, Z = 1 }) -- the isolation's frame is the gun's
+                local l = lenV(axisW)
+                axisW = l > 1e-3 and mulV(axisW, 1 / l) or { X = 0, Y = 0, Z = 1 }
+                local bx, by, bz
+                if opts.round then bx, by, bz = cfgVec("mr_phys_round_box", { 0.8, 0.8, 2.5 })
+                else bx, by, bz = cfgVec("mr_phys_box", { 2.5, 2.5, 6.5 }) end
+                local offset = opts.round and 0 or cfgNum("mr_phys_box_offset", 3.0)
+                local r = kismet_math_library:MakeRotFromZ(vec(axisW.X, axisW.Y, axisW.Z))
+                return { center = addV(boneW.loc, mulV(axisW, -offset)), rot = { Pitch = r.Pitch, Yaw = r.Yaw, Roll = r.Roll },
+                         extent = { X = bx, Y = by, Z = bz }, mass = opts.round and 0.05 or 0.4 }
+            end
+            local b = physDrop.assetBounds(meshAsset(p.comp))
+            if b == nil then return nil end
+            local s = { X = 1, Y = 1, Z = 1 }
+            pcall(function()
+                local sc = p.comp:K2_GetComponentScale()
+                s = { X = math.abs(sc.X), Y = math.abs(sc.Y), Z = math.abs(sc.Z) }
+            end)
+            local o = { X = b.origin.X * s.X, Y = b.origin.Y * s.Y, Z = b.origin.Z * s.Z }
+            return { center = addV(w.loc, qrot(w.q, o)), rot = q2r(w.q),
+                     extent = { X = b.extent.X * s.X, Y = b.extent.Y * s.Y, Z = b.extent.Z * s.Z },
+                     mass = opts.round and 0.05 or 0.4 }
+        end)
+        if okSpec and spec ~= nil then
+            local spin = cfgNum("mr_phys_spin", 200.0)
+            spec.vel = vel
+            spec.label = tostring(p.kind) .. (p.bone and (" " .. p.bone) or "") .. (opts.round and " round" or "") -- for its log lines
+            spec.spin = { X = (math.random() * 2 - 1) * spin, Y = (math.random() * 2 - 1) * spin, Z = (math.random() * 2 - 1) * spin }
+            local okDrop, why = physDrop.drop(p.comp, spec, function() destroyProxy(p) end)
+            if okDrop then
+                p.parent = nil
+                log(string.format("physics drop %s (%s) box %.1f x %.1f x %.1f vel (%.0f, %.0f, %.0f)", tostring(addr(p.comp)),
+                    tostring(p.kind), spec.extent.X, spec.extent.Y, spec.extent.Z, vel.X, vel.Y, vel.Z))
+                return
+            end
+            info("physics drop failed, scripted fall: " .. tostring(why))
+        elseif not okSpec then
+            info("physics drop spec: " .. tostring(spec))
+        else
+            log("physics drop: no bounds for " .. tostring(p.kind) .. ", scripted fall")
+        end
+    end
     pcall(function() p.comp:K2_DetachFromComponent(1, 1, 1) end)
     p.parent = nil
     local w = worldOf(p.comp)
@@ -1338,7 +1401,10 @@ local function tryIntercept(pawn, weapon, gun, profile)
             local outWorld = qrot(worldOf(gun).q, mulV(axis, -1))
             -- out along the stroke, gently, plus a push down: a top magazine (heavy MG: the stroke comes down + back)
             -- reversed at 120 cm/s shot forward off the gun and read as "it just disappears" (2026-11-19)
-            startFall(drop, addV(mulV(outWorld, 35.0), { X = 0, Y = 0, Z = -40.0 }))
+            -- plus the gun's own motion (physics drops keep it: a mag dropped while swinging the gun flies on)
+            local gunVel = physDrop.velocity("gun") or { X = 0, Y = 0, Z = 0 }
+            startFall(drop, addV(addV(mulV(outWorld, 35.0), { X = 0, Y = 0, Z = -40.0 }), gunVel),
+                { axis = axis, round = profile.style == "rounds" })
         end)
         if not okDrop then info("drop copy error: " .. tostring(errDrop)) end
     end
@@ -1481,7 +1547,13 @@ local function dropHeld()
     local p = cur.held
     cur.held = nil
     setFingerPose(nil)
-    if p ~= nil and p.comp ~= nil then startFall(p, { X = 0, Y = 0, Z = -50 }) end
+    -- the hand's velocity over the last ~60 ms: a flick throws it (a still hand just lets it fall)
+    local vel = physDrop.velocity("held") or { X = 0, Y = 0, Z = -50 }
+    physDrop.clearSamples("held")
+    local item = cur.profile ~= nil and cur.profile.item or nil
+    if p ~= nil and p.comp ~= nil then
+        startFall(p, vel, { axis = item and item.axis, round = cur.profile ~= nil and cur.profile.style == "rounds" })
+    end
     log("magazine let go - dropped")
 end
 
@@ -2102,7 +2174,8 @@ local function updateOpeners(now)
                             setWorld(copy.comp, gunW)
                             local back = qrot(gunW.q, { X = -1, Y = 0, Z = 0 })
                             local side = qrot(gunW.q, { X = 0, Y = (k % 2 == 0) and 0.3 or -0.3, Z = 0 })
-                            startFall(copy, addV(mulV(back, 70 + 10 * (k % 3)), mulV(side, 40)))
+                            startFall(copy, addV(mulV(back, 70 + 10 * (k % 3)), mulV(side, 40)),
+                                { axis = cur.profile.item.axis, round = true })
                         end)
                     end
                   end
@@ -2340,6 +2413,7 @@ local function tickBody(now, dt, pressed, released)
         if not okR and not cur.transitErr then cur.transitErr = true info("transit rounds: " .. tostring(errR)) end
     end
     updateFallers(dt)
+    pcall(physDrop.tick, now, cfgNum("mr_phys_life", 20.0), math.floor(cfgNum("mr_phys_max", 10.0) + 0.5))
     local pawn = uevr.api:get_local_pawn(0)
     if pawn ~= lastPawn then
         if lastPawn ~= nil and state ~= S_IDLE then
@@ -2354,6 +2428,9 @@ local function tickBody(now, dt, pressed, released)
     local weapon, gun = nil, nil
     pcall(function() weapon = pawn:GetCurrentWeapon() end)
     pcall(function() gun = weapon.FPVWeaponMesh end)
+    -- positions for the release velocity of physics drops (the ejected mag keeps the gun's motion, a let-go mag the hand's)
+    if gun ~= nil then pcall(function() physDrop.sample("gun", now, worldOf(gun).loc) end) end
+    if cur.held ~= nil and cur.held.comp ~= nil then pcall(function() physDrop.sample("held", now, worldOf(cur.held.comp).loc) end) end
     local profile = (weapon ~= nil and _G.ow2ReloadAnalyzer ~= nil) and _G.ow2ReloadAnalyzer.getProfile(weapon) or nil
     do
         local a = _G.ow2ReloadAnalyzer
@@ -2664,6 +2741,7 @@ uevr.sdk.callbacks.on_script_reset(function()
     pcall(function() if state ~= S_IDLE then cleanup(true, "script reset") end end)
     pcall(destroyPouch)
     pcall(markerDestroy)
+    pcall(physDrop.destroyAll)
     for i = #proxies, 1, -1 do pcall(destroyProxy, proxies[i]) end
     proxies, fallers = {}, {}
     pcall(restoreFingerLocals, fingers)
@@ -2678,6 +2756,7 @@ end)
 uevrUtils.registerPreLevelChangeCallback(function()
     -- everything belonged to the old world: forget without touching it
     proxies, fallers, pouch = {}, {}, nil
+    pcall(physDrop.forget)
     pcall(markerForget)
     fingers = {}
     lockLeftInput(false)

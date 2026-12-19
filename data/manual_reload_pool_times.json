@@ -295,6 +295,10 @@
   "e": 0.25,
   "r": 2.299999952316284
  },
+ "Weapon_PI_Versatile_Modded_TracingUnit_C": {
+  "e": 0.25,
+  "r": 2.299999952316284
+ },
  "Weapon_PI_Versatile_Modded_ZapBarrel_TracingUnit_C": {
   "e": 0.25,
   "r": 2.299999952316284
@@ -338,6 +342,10 @@
  "Weapon_SG_Pump_Unique_LastWhisper_C": {
   "e": 3.1700000762939453,
   "r": 2.1600000858306885
+ },
+ "Weapon_SG_Semiauto_Base_WithMesh_C": {
+  "e": 0.25,
+  "r": 3.5
  },
  "Weapon_SG_Semiauto_Modded_BurnBarrel_C": {
   "e": 0.25,

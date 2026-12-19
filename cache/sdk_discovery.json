@@ -3,13 +3,13 @@
     "frendertarget_vtable_indices": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "display_gamma_index": 7,
@@ -19,13 +19,13 @@
     "frhitexture_get_native_resource": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "vtable_index": 4
@@ -34,13 +34,13 @@
     "fscene_offsets": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "frame_count_offset": 18508,
@@ -52,28 +52,28 @@
     "fsceneview_constructor": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
-        "rva": 17776856
+        "rva": 18144560
       }
     },
     "fsceneviewfamily_offsets": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "render_target_offset": 48,
@@ -84,13 +84,13 @@
     "ftexture_render_target_resource_vtable_offset": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "offset": 80
@@ -99,13 +99,13 @@
     "ftexture_rhi_resource_offset": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "offset": 16
@@ -114,13 +114,13 @@
     "utexture_render_resource_offset": {
       "module": {
         "engine_version": "",
-        "file_size": 181109400,
-        "image_size": 185823232,
+        "file_size": 182823064,
+        "image_size": 187457536,
         "path": "D:\\SteamLibrary\\steamapps\\common\\TheOuterWorlds2\\Arkansas\\Binaries\\Win64\\TheOuterWorlds2-Win64-Shipping.exe",
-        "time_date_stamp": 2310471212,
+        "time_date_stamp": 1718531302,
         "version_ls": 262144,
         "version_ms": 327684,
-        "write_time": 134350315440132809
+        "write_time": 134419443699259730
       },
       "payload": {
         "offset": 272

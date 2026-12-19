@@ -495,6 +495,9 @@
     "Weapon_SG_Pump_Unique_LastWhisper_C.FireMode_LongGun_C_0": {
         "FineAimFovAdjustment": -18.299999237060547
     },
+    "Weapon_SG_Semiauto_Base_WithMesh_C.FireMode_LongGun_C_0": {
+        "FineAimFovAdjustment": -18.299999237060547
+    },
     "Weapon_SG_Semiauto_Modded_BurnBarrel_C.FireMode_LongGun_C_0": {
         "FineAimFovAdjustment": -18.299999237060547
     },

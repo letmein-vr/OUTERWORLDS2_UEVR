@@ -24,11 +24,13 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 - **Picture-in-picture scopes.** Weapons fitted with a magnifying scope get a working scope you look through. It only appears when your eye is at the eyepiece and switches off when you lower the gun. The scope camera sits on the muzzle and looks straight down the barrel, so the centre of the scope is where your shot goes, and the gun's own scope model can't block the view. It follows the sight actually fitted: a scope mod added at the workbench adds the PiP, a holographic sight removes it. Zoom with the right stick while looking through it. Settings are saved per sight.
 - **Weapon recoil.** Each shot kicks the gun in your hand, driven by the game's own arm animation, in both hand modes and while two-handing.
 - **Body holsters.** Press the right grip with your hand at your right hip, right shoulder, left shoulder or left hip to switch to weapon slots 1, 2, 3 or 4. A short buzz tells you when your hand is in a holster zone.
+- **VR weapon wheel.** Hold Y and the game's own weapon wheel (weapons, abilities and throwables, with its original look) opens at your left hand. Keep holding, move your left hand toward an item and let go of Y to equip it; let go without moving and it closes with no change. A short buzz marks each new item. It is off by default: switch it on in the panel. It needs the matching UEVR build, and the plain flat HUD (with Immersive HUD on, the wheel stays flat but hand picking still works).
 - **Flashlight gesture.** Press the left grip with your left hand in front of your face to toggle the flashlight.
 - **Gadgets in the left hand.** The Dematerializer acid spray is held in your left hand while you use it.
 - **Physical melee.** With a melee weapon out, a fast swing left, right or down attacks when overlapping with an enemy.
 - **Reticule.** Dynamic reticule on by default, can be toggled off/on and change brightness.
-- **Manual reload, every gun.** Press reload and the old magazine drops out. Take a new one from your left hip with the left grip and push it into the glowing seat marker on the gun (a sphere or cube showing exactly where the magazine, round, shell or canister goes); once it is inside, it slides home. After an empty magazine, grab the slide, charging handle, bolt or crank and work it by hand. It covers every gun the player can use: magazines, batteries and drums; revolver speedloaders and loading gates, one round at a time; break-action barrels you flick shut; the shock rod and the goo canisters. Each gun's reload was learned from the game's own animation, so the magazine, your fingers and the moving parts match that gun.
+- **Manual reload, every gun.** Press reload and the old magazine drops out. Take a new one from your left hip with the left grip and push it into the gun; once it is close, it slides home. The optional reload guide (off by default, on the main panel) shows a glowing sphere or cube exactly where the magazine, round, shell or canister goes. After an empty magazine, grab the slide, charging handle, bolt or crank and work it by hand. It covers every gun the player can use: magazines, batteries and drums; revolver speedloaders and loading gates, one round at a time; break-action barrels you flick shut; the shock rod and the goo canisters. Each gun's reload was learned from the game's own animation, so the magazine, your fingers and the moving parts match that gun.
+- **Physical magazines.** Ejected magazines, magazines you let go of, spent shells and empty canisters have real physics: they bounce, tumble and stay on the floor for a while. Let go of a magazine with a flick and it flies.
 - **Reload fix.** Reloads always refill the magazine, which the game otherwise skips in VR.
 - **Clean weapon swaps.** The game's own arm mesh no longer flashes on screen when switching weapons, and weapon mods such as magazines render with their proper textures.
 
@@ -59,8 +61,9 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 | Two-hand a long gun | Bring the left hand to the fore-grip and hold the left grip |
 | Melee attack | Swing the right controller left, right or down with a melee weapon equipped |
 | Weapon slot 1 / 2 / 3 / 4 | Right grip with the right hand at the right hip / right shoulder / left shoulder / left hip |
+| Weapon wheel (when switched on) | Hold Y, move the left hand toward an item, let go of Y to equip |
 | Flashlight | Left grip with the left hand in front of your face |
-| Reload | Reload button drops the magazine; left grip at your left hip takes a new one, push it into the glowing seat marker |
+| Reload | Reload button drops the magazine; left grip at your left hip takes a new one, push it into the gun |
 | Rack the slide / handle / crank (after an empty magazine) | Left grip on it, pull (or wind) and let go |
 | Close a revolver cylinder or break-action barrel | Flick the gun |
 | Look through a scope | Bring the scope's eyepiece up to your eye |
@@ -86,8 +89,9 @@ Everything is adjustable from the **Outer Worlds 2 VR** panel in the UEVR overla
 - **Two-Handed Aiming** – fore-grip point, grab radius and left-hand pose per weapon.
 - **Weapon Recoil** – on/off, kick distance and rotation strength, kick while two-handing, and recovery time.
 - **Holsters** – on/off, haptic pulse, zone sizes and positions, with a live readout of where each hand is.
+- **VR Weapon Wheel** – on/off, wheel size and the hand movement that picks an item on the main panel; under Dev Config: release-to-equip, the wheel's position at the hand, the panel area and haptics.
 - **PiP Scope** – on/off, zoom range, brightness, lens size and position, and the eye distance at which the scope appears. Saved per sight, for the sight currently equipped, with a live readout of the eye distance.
-- **Manual Reload** – on/off and racking on/off on the main panel; under Dev Config: the hip pouch position, grab distance, the seat marker (show, size, opacity, colour, brightness), finger poses, flick speed, rack distance and pull, the Analysis section (re-learn a gun from its next native reloads), and **Manual Reload - Tuning (this gun)**: per gun seat shape (sphere / cube), size and position, plus the item's hold and seat offsets, all live.
+- **Manual Reload** – on/off, racking on/off, physical magazines on/off and the reload guide on/off on the main panel; under Dev Config: how long dropped items stay and how many, their spin and physics box sizes, the hip pouch position, grab distance, the seat marker (show, size, opacity, colour, brightness), finger poses, flick speed, rack distance and pull, the Analysis section (re-learn a gun from its next native reloads), and **Manual Reload - Tuning (this gun)**: per gun seat shape (sphere / cube), size and position, plus the item's hold and seat offsets, all live.
 - **Physical Melee** – swing sensitivity, cooldown and animation speed.
 - **Camera Stabilize** – individual toggles for head bob, camera shake, camera animations, weapon kick, and the camera-rotation source.
 - **Immersive HUD** – on/off; the separate **HUD** panel sets each HUD piece's size and opacity.
