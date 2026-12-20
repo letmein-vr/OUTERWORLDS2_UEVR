@@ -8,7 +8,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 
 ## IMPORTANT!
 
-- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view).
+- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view). **Version 2.1.1 needs the UEVR build from release 2.1.1 or newer:** older builds never apply the profile's `user_script.txt` on this game, so the shadow fix and the performance settings in it do nothing.
 
 ## Features
 
@@ -48,7 +48,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 - **Immersive HUD.** Health, the map and your companions sit on your left hand, the ammo count rides on the gun, and the rest of the HUD (quests, prompts) stays in view. It is off by default (the game's flat HUD): switch it on in the panel. The HUD panel sets each piece's size and opacity.
 - **UI that moves with context.** The HUD and menus sit at a comfortable distance normally and pull in close during conversations and terminal use, driven by the game's zoom.
 - **Conversation and cutscene handling.** Camera offsets, UI placement and hands adjust automatically in dialogue and cutscenes. In scripted cutscenes the IK arms are hidden and VR input is paused, so the arms no longer float above you and the character appearance screen shows your character properly.
-- **Clean full-screen menus.** Native Stereo Fix switches off automatically in the inventory (ledger), companion selection, trading and workbench screens, and comes back on when you close them. In those menus the controls are the plain flat-game ones (no left grip / trigger swap).
+- **Clean full-screen menus.** If you turn Native Stereo Fix on, it switches off automatically in the inventory (ledger), companion selection, trading and workbench screens, and comes back on when you close them. In those menus the controls are the plain flat-game ones (no left grip / trigger swap).
 - **Controller face-button swap.** X and B are swapped on the gamepad mapping for a more natural VR layout.
 
 ## Controls

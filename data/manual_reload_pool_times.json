@@ -387,6 +387,10 @@
   "e": 2.700000047683716,
   "r": 1.7200000286102295
  },
+ "Weapon_SMG_TriBolt_Modded_BiomassConverter_RefinforcedBarrel_C": {
+  "e": 3.799999952316284,
+  "r": 2.5799999237060547
+ },
  "Weapon_SMG_TriBolt_Modded_FrostConverter_C": {
   "e": 3.799999952316284,
   "r": 2.5799999237060547
@@ -476,6 +480,10 @@
   "r": 5.0
  },
  "Weapon_SR_Damage_Modded_Prism_BiomassConverter_C": {
+  "e": 5.0,
+  "r": 5.0
+ },
+ "Weapon_SR_Damage_Modded_Telescopic_FrostConverter_C": {
   "e": 5.0,
   "r": 5.0
  },

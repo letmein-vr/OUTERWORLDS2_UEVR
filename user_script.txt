@@ -16,3 +16,4 @@ r.LensFlareQuality 0
 sg.ShadingQuality 1
 sg.GlobalIlluminationQuality 1
 sg.ReflectionQuality 0
+r.Shadow.Virtual.OnePassProjection 0

@@ -1186,15 +1186,135 @@ local function updateRoundsTimer(weapon, hold)
     end
 end
 
-local function restoreBreakPoolSize()
+-- Capacity hold (2026-12-20). The game ends a reload and fills the gun when the pool's own reload time is up, whatever
+-- the held montage does: measured live on the Explosive Burst SMG, clip 32 -> 40 after ReloadTime (1.72 s) with the arms
+-- montage still paused at 0.03 s and nothing inserted. In November only the round-by-round and break-action pools did
+-- this; the magazine pools waited for the montage. A long ReloadTime is no cure for magazines: it stops the fill, but
+-- the reload state then never ends (IsReloading stayed true a minute after the montage had played out).
+-- So every reload the player completes by seating one item works like the break action already did: the pool's
+-- PoolSize (the capacity; GetMissingAmmo = PoolSize - count) is set to the current count at the catch, so the native
+-- completion adds nothing (measured: reload over at 1.7 s with the clip still 32, and from empty still 0, no restart).
+-- When the item is seated the capacity comes back; a native reload still running then fills the gun itself when its
+-- time is up, otherwise RefillAmmo tops it up (it takes the rounds from the inventory: 32 -> 40 and 0 -> 40 measured).
+-- Not for round-by-round reloads and pours: those feed natively under the ReloadTime hold above.
+-- A held capacity is remembered in data/manual_reload_pool_hold.json until it is put back, so a crash or a quit in
+-- the middle of a reload cannot leave a gun with a shrunken magazine: it is restored when the gun is next in hand.
+local poolHold = { FILE = "manual_reload_pool_hold.json", SETTLE_S = 0.3, WAIT_S = 6.0, saved = nil }
+
+function poolHold.restoreBreak()
     local ba = cur ~= nil and cur.breakAction or nil
     if ba == nil or ba.poolSize == nil then return end
     pcall(function() cur.weapon:GetAmmoPool().PoolSize = ba.poolSize end)
     ba.poolSize = nil
 end
 
+function poolHold.remember(key, size)
+    if poolHold.saved == nil then
+        poolHold.saved = {}
+        pcall(function() local t = json.load_file(poolHold.FILE) if type(t) == "table" then poolHold.saved = t end end)
+    end
+    if key == nil then return poolHold.saved end
+    poolHold.saved[key] = size
+    pcall(function() json.dump_file(poolHold.FILE, poolHold.saved, 1) end)
+    return poolHold.saved
+end
+
+-- at the catch: the capacity drops to what is in the gun
+function poolHold.start(weapon, clip, now)
+    local h = nil
+    pcall(function()
+        local pool = weapon:GetAmmoPool()
+        local size = pool.PoolSize
+        -- The capacity the game uses is GetPoolSize(): the PoolSize field plus what the gun's mods add (Speedy Light
+        -- Pistol with the Advanced Magazine 2026-12-20: field 16, GetPoolSize 20; field 15 -> 19, field 0 -> 4).
+        -- With the field at the clip the native completion still added the mod's share (15 -> 19 before the seat),
+        -- so the field goes down until GetPoolSize() is no more than the clip (it may go below zero).
+        local cap = pool:GetPoolSize()
+        if type(cap) ~= "number" then cap = size end
+        if type(size) ~= "number" or type(clip) ~= "number" or clip >= cap then return end
+        local key = weapon:get_class():get_fname():to_string()
+        poolHold.remember(key, size)
+        local f = clip
+        pool.PoolSize = f
+        for _ = 1, 400 do
+            local c = pool:GetPoolSize()
+            if type(c) ~= "number" or c <= clip then break end
+            f = f - 1
+            pool.PoolSize = f
+        end
+        h = { key = key, poolSize = size, size = cap, clip0 = clip, t0 = now, field = f }
+    end)
+    if h ~= nil then log(string.format("capacity held at %d (the gun's is %d; field %d -> %d)", h.clip0, h.size, h.poolSize, h.field)) end
+    return h
+end
+
+function poolHold.restore()
+    local h = cur ~= nil and cur.ammoHold or nil
+    if h == nil or h.poolSize == nil then return end
+    local size = h.poolSize
+    h.poolSize = nil
+    if not exists(cur.weapon) then return end -- the record stays: put back when this gun is next in hand
+    local ok = pcall(function() cur.weapon:GetAmmoPool().PoolSize = size end)
+    if ok then poolHold.remember(h.key, nil) end
+end
+
+-- the item is seated: the rounds may come
+function poolHold.grant(now)
+    local h = cur.ammoHold
+    if h ~= nil and not h.grant then h.grant, h.grantT = true, now end
+end
+
+-- true while the seated item's rounds are still on their way
+function poolHold.pending(now)
+    local h = cur.ammoHold
+    return h ~= nil and h.grant == true and not h.done and now - h.grantT < poolHold.WAIT_S
+end
+
+function poolHold.update(now)
+    local h = cur.ammoHold
+    if h == nil or h.done then return end
+    local reloading = false
+    pcall(function() reloading = cur.weapon:IsReloading() == true end)
+    if reloading then h.endT = nil elseif h.endT == nil then h.endT = now end
+    if not h.grant then return end
+    poolHold.restore()
+    -- a native reload still running fills the gun when its time is up; the game can also fill a frame after its
+    -- reload ended (break action 2026-11-19), so the top-up waits a moment and only adds what is still missing
+    if (reloading or now - h.endT < poolHold.SETTLE_S) and now - h.grantT < poolHold.WAIT_S then return end
+    local clip, after = nil, nil
+    pcall(function() clip = cur.weapon:GetCurrentAmmoCount() end)
+    -- what the game itself counts as missing, with the capacity back (mods included)
+    local missing = nil
+    pcall(function() missing = cur.weapon:GetAmmoPool():GetMissingAmmo() end)
+    if type(missing) ~= "number" then missing = clip ~= nil and (h.size - clip) or 0 end
+    if missing > 0 then pcall(function() cur.weapon:GetAmmoPool():RefillAmmo(missing, true) end) end
+    pcall(function() after = cur.weapon:GetCurrentAmmoCount() end)
+    log(string.format("rounds in: clip %s -> %s (%d topped up, %.2f s after the seat, spare %s)", tostring(clip), tostring(after),
+        math.max(0, missing), now - h.grantT, tostring(spareAmmo(cur.pawn, cur.weapon))))
+    h.done = true
+end
+
+-- idle, gun in hand: a capacity left held by a crash, a quit or a level change mid-reload goes back
+function poolHold.recover(weapon)
+    local saved = poolHold.remember(nil)
+    if next(saved) == nil then return end
+    local key = weapon:get_class():get_fname():to_string()
+    local size = saved[key]
+    if type(size) ~= "number" then return end
+    size = math.floor(size + 0.5)
+    local pool = weapon:GetAmmoPool()
+    if pool == nil then return end
+    local nowSize = pool.PoolSize
+    if type(nowSize) == "number" and nowSize < size then
+        pool.PoolSize = size
+        info(string.format("%s: magazine capacity put back (%d -> %d) after an interrupted reload", key, nowSize, size))
+    end
+    poolHold.remember(key, nil)
+end
+
 local function cleanup(resumeGame, reason)
-    restoreBreakPoolSize()
+    poolHold.restoreBreak()
+    poolHold.restore()
     if cur ~= nil and cur.propFx ~= nil then
         pcall(function() cur.propFx:Deactivate() end)
         pcall(function() cur.propFx:K2_DestroyComponent(cur.propFx) end)
@@ -1341,6 +1461,10 @@ local function tryIntercept(pawn, weapon, gun, profile)
             cur.breakAction.poolSize = pool.PoolSize
             pool.PoolSize = clip or 0
         end)
+    elseif profile.style == "item" or (profile.style == "prop" and not profile.pour) then
+        -- one seated item completes the reload (magazine, battery, speedloader, shock rod): the game's own completion
+        -- adds nothing until then (see poolHold)
+        cur.ammoHold = poolHold.start(weapon, clip, os.clock())
     end
     info(string.format("reload caught at %.2f s (%s, clip %s): %s - arms %s, weapon %s", pos, wasEmpty and "empty" or "tactical",
         tostring(clip), tostring(profile.name), tostring(montageName(am)), tostring(montageName(gm))))
@@ -2295,7 +2419,7 @@ local function updateBreakComplete(now)
     -- clip 0, capacity restored, then 0 -> 3 at 2.86 s): the capacity stays held a moment longer
     if ba.endT == nil then ba.endT = now end
     if now - ba.endT < 0.3 and now - ba.t0 < 10.0 then return end
-    restoreBreakPoolSize()
+    poolHold.restoreBreak()
     local clip = nil
     pcall(function() clip = cur.weapon:GetCurrentAmmoCount() end)
     local spare = spareAmmo(cur.pawn, cur.weapon)
@@ -2404,6 +2528,10 @@ local function tickBody(now, dt, pressed, released)
             end
         end)
     end
+    if state ~= S_IDLE and cur.ammoHold ~= nil then
+        local okH, errH = pcall(poolHold.update, now)
+        if not okH and not cur.holdErr then cur.holdErr = true info("capacity hold: " .. tostring(errH)) end
+    end
     if state ~= S_IDLE and cur.breakAction ~= nil and cur.breakAction.phase == "complete" then
         local okB, errB = pcall(updateBreakComplete, now)
         if not okB then info("break action: " .. tostring(errB)) cur.breakAction.phase = "manual" end
@@ -2482,6 +2610,7 @@ local function tickBody(now, dt, pressed, released)
     -- round-by-round guns: the native fill timer is held off while manual reload will take the reload (set while idle:
     -- the timer is armed when the reload starts); the analyzer recording a reload gets the game's own timing
     if state == S_IDLE and weapon ~= nil then
+        pcall(poolHold.recover, weapon)
         local wants = false
         pcall(function() wants = _G.ow2ReloadAnalyzer ~= nil and _G.ow2ReloadAnalyzer.wantsReload() == true end)
         -- any variant still to learn keeps the game's own timing: an empty magazine starts its reload in the same frame
@@ -2535,6 +2664,7 @@ local function tickBody(now, dt, pressed, released)
         if updateInsert() then
             haptic(0.04, 0.8)
             log("seated")
+            poolHold.grant(now)
             if cur.profile.style == "prop" then
                 -- docked: the canister stays over the opening, the native reload pours (Charged Bio-Mass Shotgun 2026-11-19:
                 -- one round every ~0.06 s for 1.3 s at 1x)
@@ -2701,7 +2831,9 @@ local function tickBody(now, dt, pressed, released)
         updateRack(now, pressed, released)
     elseif state == S_FINISH then
         status("reloading...")
-        if finishDone() or now - cur.finishT0 > FINISH_TIMEOUT_S then
+        -- the seated item's rounds land before the reload counts as done (a native reload still running fills the gun
+        -- when its own time is up); past the timeout the game finishes on its own
+        if (finishDone() and not poolHold.pending(now)) or now - cur.finishT0 > FINISH_TIMEOUT_S then
             local clip = nil
             pcall(function() clip = cur.weapon:GetCurrentAmmoCount() end)
             info(string.format("reload done: clip %s -> %s", tostring(cur.clipBefore), tostring(clip)))
@@ -2737,7 +2869,8 @@ end)
 -- spots, loose and visible). A reload in progress goes back to the game, every copy is destroyed, the finger pose is
 -- undone and a round-by-round gun gets its own reload times back.
 uevr.sdk.callbacks.on_script_reset(function()
-    pcall(restoreBreakPoolSize)
+    pcall(poolHold.restoreBreak)
+    pcall(poolHold.restore)
     pcall(function() if state ~= S_IDLE then cleanup(true, "script reset") end end)
     pcall(destroyPouch)
     pcall(markerDestroy)
@@ -2754,7 +2887,10 @@ uevr.sdk.callbacks.on_script_reset(function()
 end)
 
 uevrUtils.registerPreLevelChangeCallback(function()
-    -- everything belonged to the old world: forget without touching it
+    -- a held magazine capacity goes back first (the gun travels with the player)
+    pcall(poolHold.restoreBreak)
+    pcall(poolHold.restore)
+    -- everything else belonged to the old world: forget without touching it
     proxies, fallers, pouch = {}, {}, nil
     pcall(physDrop.forget)
     pcall(markerForget)
