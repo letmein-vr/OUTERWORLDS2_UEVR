@@ -1,5 +1,6 @@
 local uevrUtils = require("libs/uevr_utils")
 local configui = require("libs/configui")
+local saveLater = require("libs/core/save_later")
 
 local M = {}
 M.__index = M
@@ -367,7 +368,7 @@ function M:autoSaveInit(interval)
     interval = interval or 1000  -- Default 1 second
     self.autoSaveInterval = uevrUtils.setInterval(interval, function()
         if self.isDirty then
-            self:save()
+            saveLater.request("params " .. tostring(self.fileName), function() self:save() end)
             self.isDirty = false
         end
     end)

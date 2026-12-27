@@ -678,7 +678,59 @@ local function applyGameZoomFOV(instance)
     instance:setFOV(math.max(0.2, 2.0 * math.deg(math.atan((radius / d) / math.max(m, 0.01)))))
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Warm-up: the first picture a scope camera ever draws froze the game for 0.3 s (2026-12-27, renderer side; later scopes
+-- cost nothing extra). So a throw-away camera like the scope's draws a few frames right after a level load, where the
+-- game is still catching up anyway, and the first look through a scope is smooth.
+-- ---------------------------------------------------------------------------------------------
+local WARM_UP_TICKS = 4
+local warmUp = { done = false, capture = nil, ticks = 0 }
+
+local function warmUpTick()
+    if warmUp.done then return end
+    if warmUp.capture ~= nil then
+        warmUp.ticks = warmUp.ticks + 1
+        if warmUp.ticks < WARM_UP_TICKS then return end
+        warmUp.done = true
+        local c = warmUp.capture
+        warmUp.capture = nil
+        uevrUtils.detachAndDestroyComponent(c, true, true)
+        pcall(function() uevr.params.functions.log_info("[pip_scope] scope camera warmed up") end)
+        return
+    end
+    if configui.getValue("ps_enabled") == false then return end
+    local pawn = uevr.api:get_local_pawn(0)
+    -- the player character, not the main menu or a stand-in pawn (reading the missing property may throw: keep waiting)
+    local inGame = false
+    pcall(function() inGame = pawn ~= nil and pawn.PlayerEquipment ~= nil end)
+    if not inGame then return end
+    -- The pawn exists before the loading screen is gone, and a camera draws nothing until the world is drawn (2026-12-27:
+    -- the warm-up was over 40 ms too early). The mod's arms / hands come a few seconds later, with the world on screen.
+    -- Without either (switched off) it starts after 10 s.
+    warmUp.since = warmUp.since or os.clock()
+    local ready = os.clock() - warmUp.since > 10
+    pcall(function() ready = ready or require("libs/ik").exists() == true or require("libs/hands").exists() == true end)
+    if not ready then return end
+    local pc = uevr.api:get_player_controller(0)
+    local camera = pc ~= nil and pc.PlayerCameraManager or nil
+    if camera == nil then return end
+    warmUp.done = true -- one try per level, also if something below fails
+    local target = uevrUtils.createRenderTarget2D({ width = 1024, height = 1024, format = 6 }) -- as scope.lua: RGBA16f
+    local capture = uevrUtils.createSceneCaptureComponent({ visible = false, collisionEnabled = false })
+    if target == nil or capture == nil then return end
+    capture.TextureTarget = target
+    capture.FOVAngle = 20.0
+    capture:K2_SetWorldLocationAndRotation(camera:GetCameraLocation(), camera:GetCameraRotation(), false, reusable_hit_result, true)
+    capture:SetVisibility(true, false)
+    warmUp.capture, warmUp.ticks, warmUp.done = capture, 0, false
+end
+
 uevrUtils.registerPreEngineTickCallback(function(engine, delta)
+    local warmOk, warmErr = pcall(warmUpTick)
+    if not warmOk then
+        warmUp.done = true
+        logError("warm-up: " .. tostring(warmErr))
+    end
     local now = os.clock()
     if now >= nextPoll then
         nextPoll = now + POLL_S
@@ -716,10 +768,12 @@ configui.onUpdate("ps_reticle_depth", onLensTrim("reticle_depth"))
 configui.onUpdate("ps_auto", function(value) current.weapon = nil end)
 
 uevrUtils.registerPreLevelChangeCallback(function(level)
+    warmUp = { done = false, capture = nil, ticks = 0 } -- the camera went with the old level
     destroyScope()
     current.weapon, current.mesh, current.sightID, current.scoped = nil, nil, nil, false
 end)
 
 uevr.sdk.callbacks.on_script_reset(function()
+    if warmUp.capture ~= nil then pcall(function() uevrUtils.detachAndDestroyComponent(warmUp.capture, true, true) end) end
     destroyScope()
 end)

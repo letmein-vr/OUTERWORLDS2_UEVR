@@ -705,7 +705,7 @@ local function tick()
     end
     local held = updateMeleeState()
     updateRate()
-    if not held then
+    if not held or _G.ow2ThrowBusy == true then -- the swing of a throw (physical_throw.lua) is no melee attack
         clearMotion()
         clearContact()
         if #debugSpheres > 0 then hideDebugSpheres() end

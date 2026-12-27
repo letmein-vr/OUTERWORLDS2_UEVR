@@ -200,6 +200,26 @@
     "ps_scope_show_debug": false,
     "ps_scope_zoom_exponential": 0.5,
     "ps_scope_zoom_speed": 1.0,
+    "pt_direction": 1,
+    "pt_full_swing": 850.0,
+    "pt_grip_loc": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "pt_grip_rot": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "pt_hide_arc": true,
+    "pt_hold": true,
+    "pt_min_swing": 200.0,
+    "pt_pitch_trim": 0.0,
+    "pt_speed": 1.0,
+    "pt_start_distance": 10.0,
+    "pt_swing": true,
+    "pt_use_strength": true,
     "ret_brightness": 14.121999740600586,
     "ret_enabled": true,
     "th_ads": true,

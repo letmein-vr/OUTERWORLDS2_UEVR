@@ -77,6 +77,12 @@ local MAIN = {
     { id = "pm_hit_buffer", label = "Hit forgiveness (cm)" },
     { unindent = true },
 
+    { heading = "Throwables" },
+    { id = "pt_hold", label = "Hold throwables in the right hand (hold right grip)" },
+    { id = "pt_swing", label = "Throw with a hand swing (slow release = the game's aimed throw, B = cancel)" },
+    { id = "pt_direction", label = "Throw direction" },
+    { id = "pt_hide_arc", label = "Hide the game's throw arc" },
+
     { heading = "UI & Conversations" },
     { id = "ow2_aim_method", label = "Aiming method (menus and conversations)" },
     { id = "ow2_fov_zoom", label = "Conversation zoom" },

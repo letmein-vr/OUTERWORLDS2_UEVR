@@ -13,10 +13,18 @@
 -- The game's attachment to FPVMesh is left in place (detachFromOriginOnGrip = false): when the game detaches the prop,
 -- it is released from the controller too. Permanent UObjectHook state (restoreTransformToOriginOnReattach = true), or
 -- the backend would restore its pre-attach transform after every stereo pass (see weaponhook.lua / the
--- non-permanent attachment gotcha). Kept out of the foreground pass like every other VR-held mesh (breaks AFW).
+-- non-permanent attachment gotcha). The prop and its parts are kept out of the foreground pass and in the main / depth
+-- passes like the gun (ow2/foreground.lua), after the game's tick, so flags the game sets again never reach the screen.
+--
+-- Not every prop on the arms belongs in the VR hand (2026-12-27): the medkit's oxygen mask, and anything shown while a
+-- montage rule has the game's arms visible (consoles, AutoDoc, ...), stays on the game's arms. Only its passes are fixed.
 
 local uevrUtils   = require('libs/uevr_utils')
 local attachments = require('libs/attachments')
+local foreground  = require('ow2/foreground')
+
+-- asset names that always stay on the game's arms (the prop can appear before its montage is noticed)
+local GAME_ARMS_PROPS = { "Oxygen_Mask" }
 
 local ATTACH_OPTIONS = {
     detachFromOriginOnGrip = false,
@@ -73,6 +81,22 @@ local function findGadgetProp(pawn, arms)
     return nil
 end
 
+-- a montage rule shows the game's own arms right now (same test as weaponhook.lua)
+local function gameArmsShown()
+    local arms = uevrUtils.executeUEVRCallbacksWithPriorityBooleanResult("is_pawn_arms_hidden")
+    local body = uevrUtils.executeUEVRCallbacksWithPriorityBooleanResult("is_pawn_body_hidden")
+    return arms == false or body == false
+end
+
+local function staysOnGameArms(prop)
+    if gameArmsShown() then return true end
+    local name = prop.SkinnedAsset:get_full_name()
+    for _, part in ipairs(GAME_ARMS_PROPS) do
+        if string.find(name, part, 1, true) ~= nil then return true end
+    end
+    return false
+end
+
 local function isChildOf(component, parent)
     local ok, attached = pcall(function() return component.AttachParent == parent end)
     return ok and attached
@@ -90,13 +114,30 @@ uevrUtils.registerPreEngineTickCallback(function(engine, delta)
 
         if heldProp == nil then
             local prop = findGadgetProp(pawn, arms)
-            if prop ~= nil then
+            if prop ~= nil and not staysOnGameArms(prop) then
                 attachments.attachToRawController(prop, Handed.Left, ATTACH_OPTIONS)
                 heldProp = prop
             end
         end
+    end)
+    if not ok then print("[left_gadget] " .. tostring(err)) end
+end)
 
-        if heldProp ~= nil and heldProp.bForeground == true then heldProp:SetForeground(false) end
+uevr.sdk.callbacks.on_post_engine_tick(function(engine, delta)
+    local ok, err = pcall(function()
+        local pawn = uevr.api:get_local_pawn(0)
+        local arms = pawn ~= nil and pawn.FPVMesh or nil
+        if arms == nil then return end
+        if heldProp ~= nil then
+            if isAlive(heldProp) then foreground.clear(heldProp, true) end
+            return
+        end
+        local equipment = pawn.PlayerEquipment
+        if not gameArmsShown() and (equipment == nil or equipment.EquippedGadget == nil) then return end
+        local prop = findGadgetProp(pawn, arms)
+        if prop ~= nil then -- stays on the game's arms, or its first frame before the left hand takes it
+            foreground.clear(prop, true)
+        end
     end)
     if not ok then print("[left_gadget] " .. tostring(err)) end
 end)

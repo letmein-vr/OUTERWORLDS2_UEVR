@@ -8,7 +8,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 
 ## IMPORTANT!
 
-- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view). **Version 2.1.1 needs the UEVR build from release 2.1.1 or newer:** older builds never apply the profile's `user_script.txt` on this game, so the shadow fix and the performance settings in it do nothing.
+- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view). **Version 2.1.1 needs the UEVR build from release 2.1.1 or newer:** older builds never apply the profile's `user_script.txt` on this game, so the shadow fix and the performance settings in it do nothing. Version 2.2 ships with UEVR release 2026-12-27, which is the recommended build.
 
 ## Features
 
@@ -26,13 +26,14 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 - **Body holsters.** Press the right grip with your hand at your right hip, right shoulder, left shoulder or left hip to switch to weapon slots 1, 2, 3 or 4. A short buzz tells you when your hand is in a holster zone.
 - **VR weapon wheel.** Hold Y and the game's own weapon wheel (weapons, abilities and throwables, with its original look) opens at your left hand. Keep holding, move your left hand toward an item and let go of Y to equip it; let go without moving and it closes with no change. A short buzz marks each new item. It is off by default: switch it on in the panel. It needs the matching UEVR build, and the plain flat HUD (with Immersive HUD on, the wheel stays flat but hand picking still works).
 - **Flashlight gesture.** Press the left grip with your left hand in front of your face to toggle the flashlight.
-- **Gadgets in the left hand.** The Dematerializer acid spray is held in your left hand while you use it.
+- **Gadgets in the left hand.** The Dematerializer acid spray is held in your left hand while you use it, at the right depth in stereo. The medkit's oxygen mask stays with the game's own arms.
 - **Physical melee.** With a melee weapon out, a fast swing left, right or down attacks when overlapping with an enemy.
+- **Throw by hand.** Hold the right grip and the grenade, mine or distraction device sits in your right hand; your gun is out of the way until it is gone. Swing and let go, and it flies from your hand along the swing, harder swings further. Let go without a swing for the game's own aimed throw, or press B to put it away. All ten throwables work, with glove hands and IK arms.
 - **Reticule.** Dynamic reticule on by default, can be toggled off/on and change brightness.
 - **Manual reload, every gun.** Press reload and the old magazine drops out. Take a new one from your left hip with the left grip and push it into the gun; once it is close, it slides home. The optional reload guide (off by default, on the main panel) shows a glowing sphere or cube exactly where the magazine, round, shell or canister goes. After an empty magazine, grab the slide, charging handle, bolt or crank and work it by hand. It covers every gun the player can use: magazines, batteries and drums; revolver speedloaders and loading gates, one round at a time; break-action barrels you flick shut; the shock rod and the goo canisters. Each gun's reload was learned from the game's own animation, so the magazine, your fingers and the moving parts match that gun.
 - **Physical magazines.** Ejected magazines, magazines you let go of, spent shells and empty canisters have real physics: they bounce, tumble and stay on the floor for a while. Let go of a magazine with a flick and it flies.
 - **Reload fix.** Reloads always refill the magazine, which the game otherwise skips in VR.
-- **Clean weapon swaps.** The game's own arm mesh no longer flashes on screen when switching weapons, and weapon mods such as magazines render with their proper textures.
+- **Clean, smooth weapon swaps.** Switching weapons no longer causes a hitch. The game's own arm mesh no longer flashes on screen when switching weapons, and weapon mods such as magazines render with their proper textures.
 
 ### Camera and movement
 
@@ -61,6 +62,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 | Two-hand a long gun | Bring the left hand to the fore-grip and hold the left grip |
 | Melee attack | Swing the right controller left, right or down with a melee weapon equipped |
 | Weapon slot 1 / 2 / 3 / 4 | Right grip with the right hand at the right hip / right shoulder / left shoulder / left hip |
+| Throw a grenade, mine or device | Hold right grip (away from the holsters), swing and let go; let go without a swing for the game's aimed throw; B cancels |
 | Weapon wheel (when switched on) | Hold Y, move the left hand toward an item, let go of Y to equip |
 | Flashlight | Left grip with the left hand in front of your face |
 | Reload | Reload button drops the magazine; left grip at your left hip takes a new one, push it into the gun |
@@ -93,6 +95,7 @@ Everything is adjustable from the **Outer Worlds 2 VR** panel in the UEVR overla
 - **PiP Scope** – on/off, zoom range, brightness, lens size and position, and the eye distance at which the scope appears. Saved per sight, for the sight currently equipped, with a live readout of the eye distance.
 - **Manual Reload** – on/off, racking on/off, physical magazines on/off and the reload guide on/off on the main panel; under Dev Config: how long dropped items stay and how many, their spin and physics box sizes, the hip pouch position, grab distance, the seat marker (show, size, opacity, colour, brightness), finger poses, flick speed, rack distance and pull, the Analysis section (re-learn a gun from its next native reloads), and **Manual Reload - Tuning (this gun)**: per gun seat shape (sphere / cube), size and position, plus the item's hold and seat offsets, all live.
 - **Physical Melee** – swing sensitivity, cooldown and animation speed.
+- **Throwables** – hold in the hand on/off, swing throw on/off, throw direction (along the swing or where you look) and the game's throw arc on the main panel; under Dev Config: how fast a swing must be, throw strength and speed, aim trim and how the throwable sits in the hand.
 - **Camera Stabilize** – individual toggles for head bob, camera shake, camera animations, weapon kick, and the camera-rotation source.
 - **Immersive HUD** – on/off; the separate **HUD** panel sets each HUD piece's size and opacity.
 - **VR Tutorial** – show it now, show it when gameplay starts, the open gesture, pause while open, reset.

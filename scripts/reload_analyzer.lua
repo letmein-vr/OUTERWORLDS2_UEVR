@@ -135,8 +135,10 @@ end)
 for _, p in pairs(profiles) do
     if type(p) == "table" then p.mechanisms = rackMechanisms(p.mechanisms, p.rack) end
 end
+local saveLater = require('libs/core/save_later')
 local function saveProfiles()
-    pcall(function() json.dump_file(PROFILE_FILE, profiles, 1) end)
+    -- over 1 MB: written at the next pause / open menu, not right after the reload
+    saveLater.request("reload profiles", function() json.dump_file(PROFILE_FILE, profiles, 1) end, 600)
 end
 
 local function shortName(obj)

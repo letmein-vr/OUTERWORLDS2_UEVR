@@ -739,10 +739,11 @@ local function saveParameters()
 	json.dump_file(parametersFileName .. ".json", parameters, 4)
 end
 
+local saveLater = require("libs/core/save_later")
 local createDevMonitor = doOnce(function()
     uevrUtils.setInterval(1000, function()
         if isParametersDirty == true then
-            saveParameters()
+            saveLater.request("attachments", saveParameters)
             isParametersDirty = false
         end
     end)
@@ -1491,16 +1492,28 @@ function M.getActiveAttachmentSightsOffsets(hand)
 end
 
 function M.setAttachmentOffset(id, location, rotation, scale)
+	-- every attach (= every weapon swap) comes through here with the stored values: only a real change needs a save
+	local changed = false
+	local function store(entry, key, x, y, z)
+		local old = entry[key]
+		if type(old) == "table" and type(old[1]) == "number" and type(old[2]) == "number" and type(old[3]) == "number"
+			and type(x) == "number" and type(y) == "number" and type(z) == "number"
+			and math.abs(old[1] - x) < 1e-4 and math.abs(old[2] - y) < 1e-4 and math.abs(old[3] - z) < 1e-4 then
+			return
+		end
+		entry[key] = {x, y, z}
+		changed = true
+	end
 	for i = 1, #attachmentOffsets do
 		local attachmentID = attachmentOffsets[i]["id"]
 		if id == attachmentID then
-			if location ~= nil then attachmentOffsets[i]["location"] = {location.X, location.Y, location.Z} end
-			if rotation ~= nil then attachmentOffsets[i]["rotation"] = {rotation.X, rotation.Y, rotation.Z} end
-			if scale ~= nil then attachmentOffsets[i]["scale"] = {scale.X, scale.Y, scale.Z} end
+			if location ~= nil then store(attachmentOffsets[i], "location", location.X, location.Y, location.Z) end
+			if rotation ~= nil then store(attachmentOffsets[i], "rotation", rotation.X, rotation.Y, rotation.Z) end
+			if scale ~= nil then store(attachmentOffsets[i], "scale", scale.X, scale.Y, scale.Z) end
 		end
 	end
 	parameters["attachmentOffsets"] = attachmentOffsets
-	isParametersDirty = true
+	if changed then isParametersDirty = true end
 end
 
 function M.updateAttachmentAnimation(id, animationIndex)

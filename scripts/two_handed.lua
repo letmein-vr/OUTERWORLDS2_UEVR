@@ -26,6 +26,7 @@ local configui = require('libs/configui')
 local twoHandedAiming = require('libs/two_handed_aiming')
 local animation = require('libs/animation')
 local pawnModule = require('libs/pawn')
+local saveLater = require('libs/core/save_later')
 
 local vr = uevr.params.vr
 
@@ -36,7 +37,8 @@ local function loadParams()
     if p ~= nil then params = p end
 end
 local function saveParams()
-    json.dump_file(paramsFile .. ".json", params, 4)
+    -- 267 KB = 10 ms: written at the next pause / open menu, not in the middle of play
+    saveLater.request(paramsFile, function() json.dump_file(paramsFile .. ".json", params, 4) end)
 end
 loadParams()
 
@@ -118,16 +120,18 @@ end
 local function loadWeaponParamsToUI(id)
     local p = getWeaponParams(id)
     if p == nil then return end
-    configui.setValue("th_fraction", p.fraction or 0.55)
-    configui.setValue("th_off_x", p.offX or 0)
-    configui.setValue("th_off_y", p.offY or 0)
-    configui.setValue("th_off_z", p.offZ or 0)
-    configui.setValue("th_lh_off_x", p.lhOffX or 0)
-    configui.setValue("th_lh_off_y", p.lhOffY or 0)
-    configui.setValue("th_lh_off_z", p.lhOffZ or 0)
-    configui.setValue("th_lh_rot_pitch", p.lhRotPitch or 0)
-    configui.setValue("th_lh_rot_yaw", p.lhRotYaw or 0)
-    configui.setValue("th_lh_rot_roll", p.lhRotRoll or 0)
+    -- no callbacks: they are for edits by the user. Each one saved the whole file again, ten times per weapon change
+    -- (100+ ms, the hitch on every swap, 2026-12-27)
+    configui.setValue("th_fraction", p.fraction or 0.55, true)
+    configui.setValue("th_off_x", p.offX or 0, true)
+    configui.setValue("th_off_y", p.offY or 0, true)
+    configui.setValue("th_off_z", p.offZ or 0, true)
+    configui.setValue("th_lh_off_x", p.lhOffX or 0, true)
+    configui.setValue("th_lh_off_y", p.lhOffY or 0, true)
+    configui.setValue("th_lh_off_z", p.lhOffZ or 0, true)
+    configui.setValue("th_lh_rot_pitch", p.lhRotPitch or 0, true)
+    configui.setValue("th_lh_rot_yaw", p.lhRotYaw or 0, true)
+    configui.setValue("th_lh_rot_roll", p.lhRotRoll or 0, true)
 end
 
 for _, id in ipairs({"th_fraction", "th_off_x", "th_off_y", "th_off_z"}) do
@@ -951,6 +955,12 @@ local function tick()
     -- reload is over (2026-11-19: reloading while two-handing played the game's automatic reload)
     if _G.ow2ManualReloadBusy == true then
         if active then deactivate("manual reload") end
+        updateMarker(nil, nil)
+        return
+    end
+    -- a throwable is in the right hand (physical_throw.lua): that hand must follow its controller, not the gun
+    if _G.ow2ThrowBusy == true then
+        if active then deactivate("throwable") end
         updateMarker(nil, nil)
         return
     end

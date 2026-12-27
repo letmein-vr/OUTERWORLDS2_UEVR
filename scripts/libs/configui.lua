@@ -335,6 +335,8 @@ Available Widget Types:
 
 local M = {}
 
+local saveLater = require("libs/core/save_later")
+
 ImGui = {
     Text = 0,
     TextDisabled = 1,
@@ -915,6 +917,7 @@ function M.updatePanel(panelDefinition)
 		return
 	end
 
+	saveLater.flushKey("panel " .. tostring(panelID)) -- the panel is read back from its file below
 	layoutDefinitions[panelID] = panelDefinition["layout"]
 	rebuildDefinitionElementMap(panelID)
 
@@ -959,6 +962,7 @@ function M.createPanel(panelDefinition)
 		end
 	end
 
+	saveLater.flushKey("panel " .. tostring(panelID)) -- the panel is read back from its file below
 	layoutDefinitions[panelID] = panelDefinition["layout"]
 	rebuildDefinitionElementMap(panelID)
 
@@ -1396,7 +1400,8 @@ uevr.sdk.callbacks.on_pre_engine_tick(function(engine, delta)
 		element.timeSinceLastSave = element.timeSinceLastSave + delta
 		--prevent spamming save
 		if element.isDirty == true and element.timeSinceLastSave > 1.0 then
-			M.save(panelID)
+			-- written at the next pause / open menu (scripts change values during play, e.g. on every weapon swap)
+			saveLater.request("panel " .. tostring(panelID), function() M.save(panelID) end)
 			element.isDirty = false
 			element.timeSinceLastSave = 0
         end

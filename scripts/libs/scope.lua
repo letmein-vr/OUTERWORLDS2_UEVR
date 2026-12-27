@@ -1027,7 +1027,14 @@ function Scope:create(options)
 	self:createObjectiveLens(renderTarget2D, options)
 
 	local disabled = options ~= nil and (options.disabled == true) or getParameter(self.weaponTypeID, "disable") == true
-	self:disable(disabled)
+	if disabled then
+		self:disable(true)
+	else
+		-- start switched off; updateActiveState switches it on when the eye is at the lens. Starting on made the scene
+		-- capture render one frame of the world on every swap to a scoped weapon.
+		self:disable(true)
+		self.currentActiveState = false
+	end
 
 	return self:getOcularLensComponent(), self:getObjectiveLensComponent()
 end

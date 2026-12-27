@@ -2799,7 +2799,23 @@ function M.splitOnLastPeriod(input)
     return beforePeriod, afterPeriod
 end
 
+-- Engine assets ("StaticMesh /Engine/BasicShapes/Cylinder.Cylinder") come straight from the engine's name table; the
+-- scan below compares the full name of every loaded object of the class (OW2: 21-29 ms, on every scoped weapon swap).
+local function getEngineAsset(objectName)
+	if type(objectName) ~= "string" or string.find(objectName, " /Engine/", 1, true) == nil then return nil end
+	local ok, asset = pcall(function()
+		local helpers = M.find_first_of("Class /Script/AssetRegistry.AssetRegistryHelpers", true)
+		local data = M.getAssetDataFromPath(objectName)
+		if helpers == nil or data == nil or not helpers:IsAssetLoaded(data) then return nil end
+		local found = helpers:GetAsset(data)
+		return found ~= nil and found:get_full_name() == objectName and found or nil
+	end)
+	return ok and asset or nil
+end
+
 function M.find_instance_of(className, objectName)
+	local asset = getEngineAsset(objectName)
+	if asset ~= nil then return asset end
 	return uevrLib.find_instance_of(className, objectName)
 	-- --check if the objectName is a short name
 	-- local isShortName = string.find(objectName, '.', 1, true) == nil
