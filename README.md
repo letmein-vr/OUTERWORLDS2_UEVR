@@ -8,7 +8,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 
 ## IMPORTANT!
 
-- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view). **Version 2.1.1 needs the UEVR build from release 2.1.1 or newer:** older builds never apply the profile's `user_script.txt` on this game, so the shadow fix and the performance settings in it do nothing. Version 2.2 ships with UEVR release 2026-12-27, which is the recommended build.
+- My custom UEVR backend is required. Every release includes the matching UEVR build (`UEVR.zip`), and the **Outer Worlds 2 VR Launcher** installs and injects it for you. Version 2.0 of the profile needs UEVR release 2026-11-16 or newer (it fixes a freeze while paging through the VR tutorial). **Since the December 2026 DLC update of the game, use the UEVR build from release 2.0.1 or newer:** older builds load, but hands, motion controls and every mod feature stop working. **Version 2.1 needs the UEVR build from release 2.1 or newer** for the VR weapon wheel: it adds the hand panels the wheel is drawn on (with an older build the wheel stays flat in your view). **Version 2.1.1 needs the UEVR build from release 2.1.1 or newer:** older builds never apply the profile's `user_script.txt` on this game, so the shadow fix and the performance settings in it do nothing. Versions 2.2 and 2.2.1 ship with UEVR release 2026-12-27, which is the recommended build.
 
 ## Features
 
@@ -19,6 +19,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 - **Per-weapon grip poses.** The hands wrap around each weapon type correctly, with separate grip and trigger poses for pistol, revolver, SMG, machine pistol, rifle, assault rifle, shock rifle and baton. One pose set drives both glove hands and IK arms.
 - **Per-weapon hand placement.** Every weapon has its own hand position and rotation offset, tuned separately for glove hands and IK arms, so the hand sits on the grip properly on each gun.
 - **Natural IK wrists.** In IK mode the forearm twist bones follow your wrist roll, so the forearms turn with the hand instead of twisting like a candy wrapper.
+- **Your body and legs (IK arms).** Look down and see your own suit: chest, hips and legs, walking, running and crouching with the game's animation while the chest stays upright under your head. It is off by default: switch it on under Hands Mode in the panel and slide it forward or back to fit. It hides itself in cutscenes and interactions that use the game's own arms.
 - **Weapon in hand.** The equipped weapon is attached to your right controller and aims where you point it, with a per-weapon position and rotation offset. Bullets go where the barrel points via a small native aim-fix plugin, and beam weapons (Kinetic Beam Caster, Zyranium Ray) fire their beam straight out of the muzzle.
 - **Two-handed aiming.** On rifles and other long guns, reach your left hand to the fore-grip and hold the left grip to grab it (the grab button can be switched to the left trigger). The weapon then pivots between both hands. The left hand takes a grip pose captured from the game's own animation for that weapon and holds it for the whole grab, with finger animation held while you're gripping. Works in both hand modes; in IK mode both arms are solved onto the gun, so the right hand turns with the weapon as it pivots and the left arm follows the fore-grip.
 - **Picture-in-picture scopes.** Weapons fitted with a magnifying scope get a working scope you look through. It only appears when your eye is at the eyepiece and switches off when you lower the gun. The scope camera sits on the muzzle and looks straight down the barrel, so the centre of the scope is where your shot goes, and the gun's own scope model can't block the view. It follows the sight actually fitted: a scope mod added at the workbench adds the PiP, a holographic sight removes it. Zoom with the right stick while looking through it. Settings are saved per sight.
@@ -28,6 +29,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 - **Flashlight gesture.** Press the left grip with your left hand in front of your face to toggle the flashlight.
 - **Gadgets in the left hand.** The Dematerializer acid spray is held in your left hand while you use it, at the right depth in stereo. The medkit's oxygen mask stays with the game's own arms.
 - **Physical melee.** With a melee weapon out, a fast swing left, right or down attacks when overlapping with an enemy.
+- **Block by hand.** Hold a melee weapon level in front of your face to block, for as long as you hold it there. Swinging out of the block attacks at once. On by default.
 - **Throw by hand.** Hold the right grip and the grenade, mine or distraction device sits in your right hand; your gun is out of the way until it is gone. Swing and let go, and it flies from your hand along the swing, harder swings further. Let go without a swing for the game's own aimed throw, or press B to put it away. All ten throwables work, with glove hands and IK arms.
 - **Reticule.** Dynamic reticule on by default, can be toggled off/on and change brightness.
 - **Manual reload, every gun.** Press reload and the old magazine drops out. Take a new one from your left hip with the left grip and push it into the gun; once it is close, it slides home. The optional reload guide (off by default, on the main panel) shows a glowing sphere or cube exactly where the magazine, round, shell or canister goes. After an empty magazine, grab the slide, charging handle, bolt or crank and work it by hand. It covers every gun the player can use: magazines, batteries and drums; revolver speedloaders and loading gates, one round at a time; break-action barrels you flick shut; the shock rod and the goo canisters. Each gun's reload was learned from the game's own animation, so the magazine, your fingers and the moving parts match that gun.
@@ -61,6 +63,7 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 | Aim / fire | Point the right controller, right trigger |
 | Two-hand a long gun | Bring the left hand to the fore-grip and hold the left grip |
 | Melee attack | Swing the right controller left, right or down with a melee weapon equipped |
+| Block with a melee weapon | Hold the weapon level in front of your face |
 | Weapon slot 1 / 2 / 3 / 4 | Right grip with the right hand at the right hip / right shoulder / left shoulder / left hip |
 | Throw a grenade, mine or device | Hold right grip (away from the holsters), swing and let go; let go without a swing for the game's aimed throw; B cancels |
 | Weapon wheel (when switched on) | Hold Y, move the left hand toward an item, let go of Y to equip |
@@ -87,14 +90,14 @@ NOTE: PERFORMANCE IS ROUGH AND I DO NOT KNOW WHY!
 
 Everything is adjustable from the **Outer Worlds 2 VR** panel in the UEVR overlay, without editing files:
 
-- **Hands** – glove hands or IK arms.
+- **Hands** – glove hands or IK arms; for IK arms also your body and legs on/off and their position forward / back. Chest height is under Dev Config.
 - **Two-Handed Aiming** – fore-grip point, grab radius and left-hand pose per weapon.
 - **Weapon Recoil** – on/off, kick distance and rotation strength, kick while two-handing, and recovery time.
 - **Holsters** – on/off, haptic pulse, zone sizes and positions, with a live readout of where each hand is.
 - **VR Weapon Wheel** – on/off, wheel size and the hand movement that picks an item on the main panel; under Dev Config: release-to-equip, the wheel's position at the hand, the panel area and haptics.
 - **PiP Scope** – on/off, zoom range, brightness, lens size and position, and the eye distance at which the scope appears. Saved per sight, for the sight currently equipped, with a live readout of the eye distance.
 - **Manual Reload** – on/off, racking on/off, physical magazines on/off and the reload guide on/off on the main panel; under Dev Config: how long dropped items stay and how many, their spin and physics box sizes, the hip pouch position, grab distance, the seat marker (show, size, opacity, colour, brightness), finger poses, flick speed, rack distance and pull, the Analysis section (re-learn a gun from its next native reloads), and **Manual Reload - Tuning (this gun)**: per gun seat shape (sphere / cube), size and position, plus the item's hold and seat offsets, all live.
-- **Physical Melee** – swing sensitivity, cooldown and animation speed.
+- **Physical Melee** – swing sensitivity, cooldown and animation speed; blocking on/off and how close to the headset the weapon has to be. Under Dev Config: how level the weapon must be and how long the pose has to be held.
 - **Throwables** – hold in the hand on/off, swing throw on/off, throw direction (along the swing or where you look) and the game's throw arc on the main panel; under Dev Config: how fast a swing must be, throw strength and speed, aim trim and how the throwable sits in the hand.
 - **Camera Stabilize** – individual toggles for head bob, camera shake, camera animations, weapon kick, and the camera-rotation source.
 - **Immersive HUD** – on/off; the separate **HUD** panel sets each HUD piece's size and opacity.

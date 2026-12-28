@@ -38,6 +38,9 @@
     ],
     "hz_size": 16.0,
     "ik_weapon_lock": true,
+    "ikb_body_forward": -8.0,
+    "ikb_body_up": 0.0,
+    "ikb_enabled": false,
     "ip_color": 3,
     "ip_enabled": true,
     "ip_line_thickness": 0.0,
@@ -255,5 +258,10 @@
     "vw_release_confirm": true,
     "vw_right": 0.0,
     "vw_size": 34.6870002746582,
-    "vw_up": 6.0
+    "vw_up": 6.0,
+    "wb_angle": 30.0,
+    "wb_distance": 40.0,
+    "wb_enabled": true,
+    "wb_hold": 0.05,
+    "wb_log": false
 }

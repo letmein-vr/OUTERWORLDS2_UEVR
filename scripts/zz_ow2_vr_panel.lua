@@ -53,6 +53,10 @@ end)
 -- { indent = true } / { unindent = true } indent the widgets between them.
 local MAIN = {
     { id = "hands_mode", label = "Hands mode" },
+    { indent = true },
+    { id = "ikb_enabled", label = "Show my body and legs (IK Arms only)" },
+    { id = "ikb_body_forward", label = "Body forward / back (cm)" },
+    { unindent = true },
     { id = "th_enabled", label = "Two-handed aiming" },
     { id = "th_ads", label = "Aim down sights (ADS) while two-handing" },
     { id = "ow2_recoil_enabled", label = "Weapon recoil" },
@@ -75,6 +79,10 @@ local MAIN = {
     { indent = true },
     { id = "pm_melee_type", label = "Melee type" },
     { id = "pm_hit_buffer", label = "Hit forgiveness (cm)" },
+    { unindent = true },
+    { id = "wb_enabled", label = "Block by holding the melee weapon level at your face" },
+    { indent = true },
+    { id = "wb_distance", label = "Block distance (cm from the headset)" },
     { unindent = true },
 
     { heading = "Throwables" },

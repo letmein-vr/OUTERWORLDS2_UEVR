@@ -253,6 +253,7 @@ local function fireAttack(kind, speed)
     triggerPollsLeft = math.floor(cfgNum("pm_trigger_polls", 3) + 0.5)
     if triggerPollsLeft < 1 then triggerPollsLeft = 1 end
     triggerDeadline = os.clock() + TRIGGER_MAX_HOLD
+    _G.ow2MeleeAttackAt = os.clock() -- weapon_block.lua: the follow-through is not a block
     startRate()
     configui.setLabel("pm_swing_label", string.format("Last swing: %s %.0f cm/s", kind, speed))
     log(string.format("%s swing %.0f cm/s -> RT tap", kind, speed))
@@ -330,6 +331,13 @@ local function capsulePoints()
         pts[#pts + 1] = { X = base.X + up.X * t, Y = base.Y + up.Y * t, Z = base.Z + up.Z * t }
     end
     return pts
+end
+
+-- weapon_block.lua: the same points whatever this file's own options are; nil without a melee weapon in the right hand
+_G.ow2MeleeWeaponPoints = function()
+    if not updateMeleeState() then return nil end
+    readGameCapsule()
+    return capsulePoints()
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -705,7 +713,8 @@ local function tick()
     end
     local held = updateMeleeState()
     updateRate()
-    if not held or _G.ow2ThrowBusy == true then -- the swing of a throw (physical_throw.lua) is no melee attack
+    -- the swing of a throw (physical_throw.lua) is no melee attack, nor is an enemy walking into a raised weapon (weapon_block.lua)
+    if not held or _G.ow2ThrowBusy == true or _G.ow2WeaponBlocking == true then
         clearMotion()
         clearContact()
         if #debugSpheres > 0 then hideDebugSpheres() end
