@@ -18,8 +18,13 @@
 -- game's third-person view.
 --
 -- Which mesh is the suit? ChildrenMeshes is an array of structs, which UEVR's Lua cannot read, but the child materials
--- can be (GetChildMaterials): dynamic instances whose Parent is the material the mesh asset was made with. The loaded
--- body meshes are tried on the copy and the one with the same materials in the same slots is the suit.
+-- can be (GetChildMaterials), and GetChildMaterialIndex looks a slot name up in the mesh the game really has there. The
+-- loaded body meshes are tried on the copy: the one with the same slot names in the same places is the suit. (The materials
+-- themselves do not tell: upgraded suits, "T4", wear other materials than the mesh was made with.) Where the slot names do
+-- not tell either ("Arm", "Chest", "Leg"), the first-person arms do: SK_x_FP_Arms_001_M goes with SK_x_TP_Body_001_M
+-- (true for all 150 arm meshes in the game's files, 2026-12-29; some bodies are spelled "body", one has no "body" at all).
+-- Suits with simulated cloth (skirts, capes) are not part of the multi-mesh: the game gives them a SkeletalMeshComponent of
+-- their own, attached to Pawn.Mesh, and the body slot of ChildrenMeshes has no mesh. That one names its asset itself.
 
 local uevrUtils = require('libs/uevr_utils')
 local configui = require('libs/configui')
@@ -54,6 +59,7 @@ local ALWAYS_TICK_POSE_AND_REFRESH_BONES = 0
 local RTS_WORLD, RTS_COMPONENT = 0, 2
 local SETTLE_S = 0.3     -- a new PoseableMesh re-initialises its bones on its first ticks
 local CHECK_S = 0.5      -- suit change check
+local RETRY_MAX_S = 60.0
 local RETRY_S = 3.0      -- no matching mesh found: try again (still streaming in)
 
 _G.OW2_SECTIONS = _G.OW2_SECTIONS or {}
@@ -97,6 +103,7 @@ end
 -- parts = { { comp, asset, ref = { bone -> { t = transform, x, y, z } } } }
 local body = { parts = nil, source = nil, signature = nil, builtAt = 0, visible = false, tickOption = nil }
 local nextCheck, nextBuild = 0, 0
+local failed = { signature = nil, wait = RETRY_S } -- the last suit no mesh was found for
 
 -- pawn + its third-person mesh, always read off the live pawn; nil for the menu / character creator pawns
 local function getSource()
@@ -126,6 +133,52 @@ end
 -- Building the copy
 -- ---------------------------------------------------------------------------------------------
 
+-- SK_ARK_GD_Trooper_FP_Arms_001_M, SK_ARK_GD_Trooper_TP_Body_001_F -> "sk_ark_gd_trooper_001"
+local KEY_SKIP = { fp = true, tp = true, arms = true, arm = true, body = true, m = true, f = true }
+local function suitKey(short)
+    local words = {}
+    for word in short:lower():gmatch("[^_]+") do
+        if not KEY_SKIP[word] then words[#words + 1] = word end
+    end
+    return table.concat(words, "_")
+end
+
+-- folder of a suit, without its Male/ Female/ part
+local function suitFolder(name)
+    local folder = name:match("^%S+ (.*/)") or ""
+    return (folder:gsub("/Fe[Mm]ale/$", "/"):gsub("/[Mm]ale/$", "/"))
+end
+
+-- is this mesh a suit's body or a prosthetic leg? `suit`: the worn arms' key. Returns also the short name
+local function isBodyName(name, suit)
+    local short = name:match("([^%.]+)$") or name
+    local lower = short:lower()
+    if name:find("/Prosthetics/", 1, true) then return lower:find("leg", 1, true) ~= nil, short, true end
+    if lower:find("_fp_", 1, true) or lower:find("crowd", 1, true) then return false, short end
+    return lower:find("body", 1, true) ~= nil or (suit ~= nil and suitKey(short) == suit), short
+end
+
+-- suits with simulated cloth: { { materials = {...}, parents = {}, asset, name }, ... }, and their part of the signature
+local function readClothBodies(source)
+    local list, signature = {}, ""
+    for _, comp in ipairs(source.AttachChildren or {}) do
+        pcall(function()
+            if comp:get_class():get_fname():to_string() ~= "SkeletalMeshComponent" then return end
+            local asset = comp.SkinnedAsset
+            if asset == nil then return end
+            local name = asset:get_full_name()
+            local isBody, short = isBodyName(name)
+            if not isBody or not name:find("/CHAR/", 1, true) then return end
+            local materials = comp:GetMaterials() or {}
+            local key = "|cloth " .. tostring(addressOf(asset))
+            for i = 1, #materials do key = key .. "|" .. tostring(addressOf(materials[i])) end
+            list[#list + 1] = { materials = materials, parents = {}, asset = asset, name = short }
+            signature = signature .. key
+        end)
+    end
+    return list, signature
+end
+
 -- materials of each child mesh: { { materials = {...}, parents = { address, ... } }, ... }, and one string for all
 local function readChildren(source)
     local children, signature = {}, tostring(addressOf(source))
@@ -144,19 +197,21 @@ local function readChildren(source)
         children[#children + 1] = { materials = materials, parents = parents }
         signature = signature .. ";"
     end
-    return children, signature
+    local cloth, clothSignature = readClothBodies(source)
+    for _, child in ipairs(cloth) do children[#children + 1] = child end
+    return children, signature .. clothSignature
 end
 
-local function bodyAssets()
+local function bodyAssets(suit)
     local list = {}
     local class = uevrUtils.get_class("Class /Script/Engine.SkeletalMesh")
     if class == nil then return list end
     for _, asset in ipairs(UEVR_UObjectHook.get_objects_by_class(class, false) or {}) do
         local ok, name = pcall(function() return asset:get_full_name() end)
         if ok and name ~= nil then
-            local short = name:match("([^%.]+)$") or name
-            if short:find("Body", 1, true) or (name:find("/Prosthetics/", 1, true) and short:find("Leg", 1, true)) then
-                list[#list + 1] = { asset = asset, name = short }
+            local isBody, short, isLeg = isBodyName(name, suit)
+            if isBody then
+                list[#list + 1] = { asset = asset, name = short, path = name, isLeg = isLeg }
             end
         end
     end
@@ -174,40 +229,95 @@ local function newComponent()
     return uevrUtils.create_component_of_class("Class /Script/Engine.PoseableMeshComponent")
 end
 
--- how many material slots of `asset` are the child's; nil if the slot count differs
-local function matchAsset(comp, asset, child)
-    comp:SetSkinnedAssetAndUpdate(asset, true)
+-- Is `asset` the mesh of child number `index`? The names of its own materials are mostly its slot names too; both meshes
+-- are asked where they have them. Returns the number of names found (nil: different meshes, 0: the names do not tell).
+local PROXY = "M_SG_BaseRTProxy" -- in nearly every suit, says nothing
+local function matchSlotNames(comp, materials, source, index)
+    local found = 0
+    for i = 1, #materials do
+        local name = materials[i]:get_fname():to_string()
+        if name ~= PROXY then
+            local mine = comp:GetMaterialIndex(fname(name))
+            if source:GetChildMaterialIndex(index, fname(name)) ~= mine then return nil end
+            if mine >= 0 then found = found + 1 end
+        end
+    end
+    return found
+end
+
+-- score of a candidate for the child, nil = not its mesh. `suit`: { key, folder, gender } of the player
+local function matchAsset(comp, candidate, child, source, index, suit)
+    comp:SetSkinnedAssetAndUpdate(candidate.asset, true)
     local materials = comp:GetMaterials() or {}
     if #materials ~= #child.parents then return nil end
-    local score = 0
+    local same, count = 0, 0
     for i = 1, #materials do
-        if addressOf(materials[i]) == child.parents[i] then score = score + 1 end
+        if materials[i]:get_fname():to_string() ~= PROXY then
+            count = count + 1
+            if addressOf(materials[i]) == child.parents[i] then same = same + 1 end
+        end
     end
+    local ok, found = pcall(matchSlotNames, comp, materials, source, index)
+    if ok and found == nil then return nil end
+    if not ok then found = 0 end
+    local ofSuit = not candidate.isLeg and suit.folder ~= nil and suitFolder(candidate.path) == suit.folder
+    if found == 0 and (same == 0 or same < count / 2) and not ofSuit then return nil end -- nothing speaks for it
+    local score = found + same
+    if ofSuit then score = score + 1 end
+    if ofSuit and suitKey(candidate.name) == suit.key then score = score + 3 end
+    if suit.gender ~= nil and candidate.name:sub(-2):upper() == suit.gender then score = score + 2 end
     return score
+end
+
+-- what the player wears and is: the first-person arms name the suit, the head mesh tells male / female (many suits have
+-- only male arms)
+local function readSuit(pawn, source)
+    local suit = {}
+    pcall(function()
+        local arms = pawn.FPVMesh.SkinnedAsset:get_full_name()
+        suit.key, suit.folder = suitKey(arms:match("([^%.]+)$")), suitFolder(arms)
+        suit.gender = arms:match("(_[MF])$")
+    end)
+    pcall(function()
+        local head = source.SkinnedAsset:get_full_name()
+        suit.gender = (head:find("/Female_", 1, true) and "_F") or (head:find("/Male_", 1, true) and "_M") or head:match("(_[MF])$") or suit.gender
+    end)
+    return suit
 end
 
 local function build(pawn, source, children, signature)
     destroyParts()
     body.signature, body.source = signature, addressOf(source)
-    local assets = bodyAssets()
-    -- male and female suits can share their materials: prefer the one ending like the head asset (_M / _F)
-    local gender = nil
-    pcall(function() gender = source.SkinnedAsset:get_full_name():match("(_[MF])$") end)
+    local suit = readSuit(pawn, source)
+    local assets = bodyAssets(suit.key)
     local parts = {}
+    local bodyPart = nil -- there is only one body: a helmet must not become a second one
+    for _, child in ipairs(children) do
+        if child.asset ~= nil then bodyPart = { score = math.huge } end
+    end
     for index, child in ipairs(children) do
-        if #child.parents > 0 then
+        if #child.parents > 0 or child.asset ~= nil then
             local comp = newComponent()
             if comp == nil then break end
             comp:SetVisibility(false, false)
             local best, bestScore = nil, 0
-            for _, candidate in ipairs(assets) do
-                local ok, score = pcall(matchAsset, comp, candidate.asset, child)
-                if ok and score ~= nil and score > 0 then
-                    if gender ~= nil and candidate.name:sub(-2) == gender then score = score + 0.5 end
-                    if score > bestScore then best, bestScore = candidate, score end
+            if child.asset ~= nil then best, bestScore = child, #child.materials end -- known, nothing to try
+            for _, candidate in ipairs(child.asset == nil and assets or {}) do
+                local ok, score = pcall(matchAsset, comp, candidate, child, source, index - 1, suit)
+                if ok and score ~= nil and score > bestScore and (candidate.isLeg or bodyPart == nil or score > bodyPart.score) then
+                    best, bestScore = candidate, score
                 end
             end
-            if best ~= nil and bestScore >= #child.parents / 2 then
+            if best ~= nil then
+                if child.asset == nil and not best.isLeg then
+                    if bodyPart ~= nil then -- an earlier, worse match
+                        for i = #parts, 1, -1 do
+                            if parts[i].comp == bodyPart.comp then table.remove(parts, i) end
+                        end
+                        pcall(function() uevrUtils.destroyComponent(bodyPart.comp, true, false) end)
+                    end
+                    bodyPart = { score = bestScore, comp = comp }
+                end
                 comp:SetSkinnedAssetAndUpdate(best.asset, true)
                 for i = 1, #child.materials do comp:SetMaterial(i - 1, child.materials[i]) end
                 comp:K2_AttachTo(pawn.RootComponent, fname(""), 0, false)
@@ -217,7 +327,8 @@ local function build(pawn, source, children, signature)
                 comp:SetForeground(false)   -- the foreground pass breaks AFW (see ow2/foreground.lua)
                 comp:SetCastShadow(false)   -- it would be a shadow without head and arms
                 parts[#parts + 1] = { comp = comp, name = best.name }
-                print(string.format("[ik body] child %d = %s (%.1f of %d materials)", index - 1, best.name, bestScore, #child.parents))
+                print(string.format("[ik body] child %d = %s (score %.2f, %d materials%s)", index - 1, best.name, bestScore, #child.materials,
+                    child.asset ~= nil and ", own component" or ""))
             else
                 pcall(function() uevrUtils.destroyComponent(comp, true, false) end) -- head parts, helmet
             end
@@ -226,11 +337,14 @@ local function build(pawn, source, children, signature)
     body.builtAt = os.clock()
     if #parts > 0 then
         body.parts = parts
+        failed = { signature = nil, wait = RETRY_S }
         setStatus("copy made (" .. parts[1].name .. ")")
     else
-        nextBuild = os.clock() + RETRY_S
+        -- every try makes and destroys components: wait longer each time while nothing changes
+        failed = { signature = signature, wait = failed.signature == signature and math.min(failed.wait * 2, RETRY_MAX_S) or RETRY_S }
+        nextBuild = os.clock() + failed.wait
         body.signature = nil
-        setStatus("no matching suit mesh among " .. #assets .. " loaded ones, trying again")
+        setStatus("no matching suit mesh among " .. #assets .. " loaded ones (" .. tostring(suit.key) .. "), trying again")
     end
 end
 
@@ -417,10 +531,11 @@ uevrUtils.registerPreEngineTickCallback(function(engine, delta)
 
         local now = os.clock()
         if body.source ~= nil and body.source ~= addressOf(source) then release(nil) end -- new pawn
-        if now >= nextCheck and now >= nextBuild then
+        if now >= nextCheck then
             nextCheck = now + CHECK_S
             local children, signature = readChildren(source)
-            if signature ~= body.signature then
+            -- a suit no mesh was found for waits for its next try, any other one is built at once
+            if signature ~= body.signature and (now >= nextBuild or signature ~= failed.signature) then
                 if body.tickOption == nil then
                     body.tickOption = source.VisibilityBasedAnimTickOption
                     source.VisibilityBasedAnimTickOption = ALWAYS_TICK_POSE_AND_REFRESH_BONES -- it is never rendered itself
